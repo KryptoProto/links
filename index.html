@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>alyxyeen · links</title>
+<meta name="description" content="All my links in one place.">
+<style>
+  :root{
+    --bg:#0e0d12; --card:#1a1820; --card-hover:#24212c; --line:#2e2a38;
+    --text:#f4f1f8; --muted:#a39db0; --accent:#c9a7ff; --accent-2:#ff9ec7;
+    --warn:#ffb86b; --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(201,167,255,.18), transparent 60%),
+      radial-gradient(700px 500px at 110% 10%, rgba(255,158,199,.12), transparent 60%),
+      var(--bg);
+    color:var(--text); -webkit-font-smoothing:antialiased;
+    padding:56px 20px calc(40px + env(safe-area-inset-bottom));
+  }
+  main{max-width:520px;margin:0 auto}
+  header{text-align:center;margin-bottom:32px}
+  .avatar{
+    width:96px;height:96px;border-radius:50%;margin:0 auto 16px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;font-size:38px;font-weight:700;color:#1a1820;
+    overflow:hidden;box-shadow:0 0 0 4px rgba(255,255,255,.06);
+  }
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .bio{color:var(--muted);font-size:15px;margin-top:6px;line-height:1.45}
+
+  ul{list-style:none;display:flex;flex-direction:column;gap:12px}
+  .link{
+    display:flex;align-items:center;gap:14px;width:100%;
+    padding:16px 18px;border-radius:var(--radius);
+    background:var(--card);border:1px solid var(--line);
+    color:var(--text);text-decoration:none;font-size:16px;font-weight:600;
+    transition:background .15s, transform .15s, border-color .15s;
+    cursor:pointer;text-align:left;font-family:inherit;
+  }
+  .link:hover{background:var(--card-hover);border-color:#3c3648}
+  .link:active{transform:scale(.985)}
+  .link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .link .icon{width:22px;text-align:center;font-size:18px;flex:none}
+  .link .label{flex:1}
+  .link .arrow{color:var(--muted);flex:none}
+  .tag{
+    font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--warn);border:1px solid rgba(255,184,107,.4);
+    padding:3px 7px;border-radius:999px;flex:none;
+  }
+  footer{text-align:center;color:#5f5a6b;font-size:12px;margin-top:40px}
+
+  /* Age gate */
+  .overlay{
+    position:fixed;inset:0;background:rgba(6,5,9,.78);backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:10;
+  }
+  .overlay.open{display:flex}
+  .dialog{
+    width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);
+    border-radius:20px;padding:26px 22px 22px;box-shadow:0 30px 80px rgba(0,0,0,.5);
+  }
+  .dialog .badge{
+    width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(255,184,107,.12);color:var(--warn);font-weight:800;font-size:17px;
+    margin:0 auto 14px;
+  }
+  .dialog h2{font-size:19px;text-align:center}
+  .dialog p{color:var(--muted);font-size:14px;line-height:1.5;text-align:center;margin-top:8px}
+  .dob{display:grid;grid-template-columns:1.4fr 1fr 1.2fr;gap:8px;margin-top:20px}
+  .dob label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:600}
+  select{
+    appearance:none;-webkit-appearance:none;width:100%;
+    background:#100f15;color:var(--text);border:1px solid var(--line);border-radius:12px;
+    padding:12px 10px;font-size:16px;font-family:inherit;
+  }
+  select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  .error{color:#ff8a8a;font-size:13px;text-align:center;margin-top:12px;min-height:18px}
+  .actions{display:flex;gap:10px;margin-top:10px}
+  .btn{
+    flex:1;padding:14px;border-radius:12px;font-size:15px;font-weight:700;
+    border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font-family:inherit;
+  }
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#1a1820;border:none}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="avatar" id="avatar"></div>
+    <h1 id="name"></h1>
+    <p class="bio" id="bio"></p>
+  </header>
+  <ul id="links"></ul>
+  <footer id="footer"></footer>
+</main>
+
+<div class="overlay" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="dialog">
+    <div class="badge" id="gateBadge">18+</div>
+    <h2 id="gateTitle">Sensitive content</h2>
+    <p id="gateText">This link may contain content intended for adults. Enter your date of birth to continue.</p>
+    <div class="dob">
+      <label>Month<select id="dobMonth"></select></label>
+      <label>Day<select id="dobDay"></select></label>
+      <label>Year<select id="dobYear"></select></label>
+    </div>
+    <div class="error" id="gateError" aria-live="polite"></div>
+    <div class="actions">
+      <button class="btn" id="gateCancel" type="button">Go back</button>
+      <button class="btn primary" id="gateConfirm" type="button" disabled>Continue</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   EDIT EVERYTHING IN THIS BLOCK
+   ============================================================ */
+const CONFIG = {
+  name: "alyxyeen",
+  bio: "Everything I'm up to, in one place.",
+  avatar: "",                 // image URL, or leave "" to show your initial
+  footer: "© alyxyeen",
+
+  // Paste the Web App URL from Google Apps Script here (see setup steps).
+  trackingUrl: "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE",
+
+  minAge: 18,                 // age required for sensitive links
+  rememberDays: 30,           // skip the gate on this device after passing (0 = ask every time)
+
+  // id must be unique and is what shows up in your sheet.
+  // Add  sensitive: true  to put a link behind the date-of-birth gate.
+  links: [
+    { id: "instagram", label: "Instagram",         url: "https://instagram.com/",  icon: "◎" },
+    { id: "tiktok",    label: "TikTok",            url: "https://tiktok.com/",     icon: "♪" },
+    { id: "x",         label: "X",                 url: "https://x.com/",          icon: "𝕏" },
+    { id: "exclusive", label: "Exclusive content", url: "https://example.com/",    icon: "★", sensitive: true },
+  ],
+};
+/* ============================================================ */
+
+// ---------- Tracking ----------
+const SESSION = Math.random().toString(36).slice(2, 10);
+const DEVICE = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "desktop";
+
+function track(event, link) {
+  if (!CONFIG.trackingUrl || CONFIG.trackingUrl.startsWith("PASTE_")) return;
+  const payload = JSON.stringify({
+    event,
+    id: link ? link.id : "",
+    label: link ? link.label : "",
+    url: link ? link.url : "",
+    device: DEVICE,
+    ref: document.referrer || "direct",
+    sid: SESSION,
+  });
+  try {
+    // text/plain avoids a CORS preflight; sendBeacon survives the page navigating away
+    const blob = new Blob([payload], { type: "text/plain;charset=UTF-8" });
+    if (navigator.sendBeacon && navigator.sendBeacon(CONFIG.trackingUrl, blob)) return;
+  } catch (e) {}
+  try {
+    fetch(CONFIG.trackingUrl, { method: "POST", mode: "no-cors", keepalive: true,
+      headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: payload });
+  } catch (e) {}
+}
+
+// ---------- Storage (wrapped: can be unavailable) ----------
+const store = {
+  get(k)    { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+const VERIFIED_KEY = "age_ok_until";
+let deniedThisVisit = false;
+
+function isVerified() {
+  if (!CONFIG.rememberDays) return false;
+  const until = Number(store.get(VERIFIED_KEY) || 0);
+  return until > Date.now();
+}
+
+// ---------- Render ----------
+const $ = (id) => document.getElementById(id);
+$("name").textContent = CONFIG.name;
+$("bio").textContent = CONFIG.bio;
+$("footer").textContent = CONFIG.footer;
+if (CONFIG.avatar) {
+  const img = document.createElement("img");
+  img.src = CONFIG.avatar; img.alt = CONFIG.name;
+  $("avatar").appendChild(img);
+} else {
+  $("avatar").textContent = (CONFIG.name[0] || "?").toUpperCase();
+}
+$("gateBadge").textContent = CONFIG.minAge + "+";
+
+CONFIG.links.forEach((link) => {
+  const li = document.createElement("li");
+  const a = document.createElement("a");
+  a.className = "link";
+  a.href = link.url;
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.innerHTML = `<span class="icon" aria-hidden="true"></span><span class="label"></span>` +
+    (link.sensitive ? `<span class="tag">${CONFIG.minAge}+</span>` : "") +
+    `<span class="arrow" aria-hidden="true">→</span>`;
+  a.querySelector(".icon").textContent = link.icon || "";
+  a.querySelector(".label").textContent = link.label;
+
+  a.addEventListener("click", (e) => {
+    if (link.sensitive && !isVerified()) {
+      e.preventDefault();
+      openGate(link);
+      return;
+    }
+    track("click", link); // normal navigation continues
+  });
+  li.appendChild(a);
+  $("links").appendChild(li);
+});
+
+track("page_view");
+
+// ---------- Age gate ----------
+const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function fillSelect(sel, placeholder, items) {
+  sel.innerHTML = `<option value="">${placeholder}</option>` +
+    items.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+}
+fillSelect($("dobMonth"), "Month", months.map((m, i) => [i + 1, m]));
+fillSelect($("dobDay"), "Day", Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]));
+const thisYear = new Date().getFullYear();
+fillSelect($("dobYear"), "Year", Array.from({ length: 101 }, (_, i) => [thisYear - i, thisYear - i]));
+
+let pendingLink = null;
+
+function openGate(link) {
+  pendingLink = link;
+  ["dobMonth", "dobDay", "dobYear"].forEach((id) => ($(id).value = ""));
+  $("gateConfirm").disabled = true;
+  $("gateError").textContent = "";
+  if (deniedThisVisit) {
+    $("gateError").textContent = `Sorry, you must be ${CONFIG.minAge} or older to view this link.`;
+  }
+  $("gate").classList.add("open");
+  track("gate_shown", link);
+  setTimeout(() => $("dobMonth").focus(), 50);
+}
+function closeGate() {
+  $("gate").classList.remove("open");
+  pendingLink = null;
+}
+
+function onDobChange() {
+  const ready = $("dobMonth").value && $("dobDay").value && $("dobYear").value;
+  $("gateConfirm").disabled = !ready || deniedThisVisit;
+  if (!deniedThisVisit) $("gateError").textContent = "";
+}
+["dobMonth", "dobDay", "dobYear"].forEach((id) => $(id).addEventListener("change", onDobChange));
+
+function ageOn(y, m, d) {
+  const t = new Date();
+  let age = t.getFullYear() - y;
+  const before = (t.getMonth() + 1 < m) || (t.getMonth() + 1 === m && t.getDate() < d);
+  return before ? age - 1 : age;
+}
+
+$("gateConfirm").addEventListener("click", () => {
+  const y = +$("dobYear").value, m = +$("dobMonth").value, d = +$("dobDay").value;
+  const date = new Date(y, m - 1, d);
+  if (date.getMonth() !== m - 1 || date > new Date()) {
+    $("gateError").textContent = "Please enter a valid date.";
+    return;
+  }
+  const link = pendingLink;
+  if (ageOn(y, m, d) >= CONFIG.minAge) {
+    // Only a "verified until" time is saved — never the date of birth.
+    if (CONFIG.rememberDays) store.set(VERIFIED_KEY, String(Date.now() + CONFIG.rememberDays * 864e5));
+    track("gate_passed", link);
+    track("click", link);
+    closeGate();
+    const w = window.open(link.url, "_blank", "noopener");
+    if (!w) location.href = link.url;
+  } else {
+    deniedThisVisit = true;
+    track("gate_denied", link);
+    $("gateError").textContent = `Sorry, you must be ${CONFIG.minAge} or older to view this link.`;
+    $("gateConfirm").disabled = true;
+  }
+});
+
+$("gateCancel").addEventListener("click", () => { track("gate_cancelled", pendingLink); closeGate(); });
+$("gate").addEventListener("click", (e) => { if (e.target === $("gate")) closeGate(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("gate").classList.contains("open")) closeGate(); });
+</script>
+</body>
+</html>
