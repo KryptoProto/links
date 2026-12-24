@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>@AlyxYeen</title>
 <script>if(/(^|; )tabs=./.test(document.cookie)){const s=document.createElement("script");s.src="https://dashboard.alyxyeen.com/tabs.js";document.head.append(s)}</script>
+<script>
+// The server that holds the links and counts clicks. The latest links are asked for right away.
+const SERVER = "https://links-page.page-gate.workers.dev";
+const LATEST = fetch(SERVER + "/", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => d && d.page).catch(() => null);
+</script>
 <meta name="description" content="Photographer and AD content creator :3">
 <meta property="og:title" content="@AlyxYeen">
 <meta property="og:description" content="Photographer and AD content creator :3">
@@ -70,6 +75,21 @@
   .sub{display:block;font-size:12px;opacity:.65;margin-top:2px}
   .lock{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:20px;height:20px;opacity:.8}
 
+  .edit-open{
+    position:absolute;z-index:2;top:calc(10px + env(safe-area-inset-top));right:14px;min-height:44px;padding:0 20px;
+    border:0;border-radius:999px;background:#fff;color:#3b1a5e;font:600 15px/1 Inter,sans-serif;cursor:pointer;
+    box-shadow:0 2px 10px rgba(30,10,60,.3);
+  }
+  .edit-open:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .edit-open:disabled{opacity:.7}
+  .edit-note{
+    position:fixed;z-index:12;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    width:min(440px,calc(100% - 32px));padding:14px 18px;border-radius:16px;background:#fff;color:#2a1340;
+    font-size:15px;line-height:1.4;text-align:center;box-shadow:0 10px 40px rgba(20,5,40,.4);
+  }
+  .edit-note a{color:#6a2fb0;font-weight:600}
+  [hidden]{display:none!important}
+
   footer{text-align:center;font-size:12px;opacity:.7;margin-top:44px}
 
   /* Age gate */
@@ -107,7 +127,8 @@
 </style>
 </head>
 <body>
-<main>
+<button class="edit-open" id="editOpen" type="button" hidden>Edit</button>
+<main id="page">
   <header>
     <img class="avatar" id="avatar" alt="">
     <h1 id="name"></h1>
@@ -117,6 +138,8 @@
   <ul id="links"></ul>
   <footer id="footer"></footer>
 </main>
+
+<div class="edit-note" id="editNote" role="status" hidden></div>
 
 <div class="overlay" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="dialog">
@@ -137,27 +160,22 @@
 </div>
 
 <script>
-/* ============================================================
-   EDIT EVERYTHING IN THIS BLOCK
-   ============================================================ */
+/* The links are edited on the page itself: sign in on the dashboard, then use the Edit button.
+   The list below only shows if the server can't be reached. */
 const CONFIG = {
   name: "@AlyxYeen",
   bio: "Photographer and AD content creator :3",
   avatar: "https://ugc.production.linktr.ee/4c0eb0fb-a976-46a6-8f6c-1652411d90fb_linktree-cropped-B9414E38-00F5-4F60-9B0A-7567794EE86B.jpeg?io=true&size=avatar-v3_0",
   footer: "",
 
-  // Paste the Web App URL from Google Apps Script here to turn on click tracking.
-  trackingUrl: "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE",
-
   minAge: 18,
   rememberDays: 30,   // skip the gate on this device after passing (0 = ask every time)
 
-  // Icons under your bio. sensitive: true puts it behind the age gate too.
   socials: [
     { id: "x-header", label: "X", url: "https://x.com/alyxyeenad", icon: "x", sensitive: true },
   ],
 
-  // sensitive: true = age gate.  hidden: true = not shown on the page.
+  // sensitive: true = age gate.
   links: [
     { id: "telegram",  label: "Telegram",                      url: "https://t.me/AlyxYeen",            thumb: "https://ugc.production.linktr.ee/d6f4879a-cc9f-478e-9bff-7a39945a6b8d_linktree-cropped-92530035-5AFD-48BB-9E04-F5A0329D6FC1.jpeg?io=true&size=thumbnail-stack_v1_0",  sensitive: true },
     { id: "portfolio", label: "Photography Portfolio",         url: "https://photos.alyxyeen.com",           thumb: "https://ugc.production.linktr.ee/17acaa33-d501-4579-b054-01fc2159216f_linktree-cropped-A755C22D-A9B2-4BBB-8E49-9D95C5A1C50C.jpeg?io=true&size=thumbnail-stack_v1_0" },
@@ -166,11 +184,8 @@ const CONFIG = {
     { id: "twitter",   label: "Twitter :3",                    url: "https://x.com/alyxyeen",           thumb: "https://ugc.production.linktr.ee/3076e391-afae-4f47-bf81-333b460c5893_linktree-cropped-13BD89DB-BCD1-46C4-84D4-45329AEB652C.jpeg?io=true&size=thumbnail-stack_v1_0" },
     { id: "discord",   label: "Discord :3", sub: "Discord Server · Free to join", url: "https://discord.gg/d2HcNDJq", thumb: "https://ugc.production.linktr.ee/c63244f8-6e5d-4ea6-9fbf-8f89285c3f25_linktree-cropped-D1119D34-41DF-4CCB-A4E4-DBC67AD9A334.jpeg?io=true&size=thumbnail-stack_v1_0" },
     { id: "instagram", label: "Instagram",                     url: "https://www.instagram.com/alyxyeen", thumb: "https://ugc.production.linktr.ee/b6dcb56b-c2d8-40f2-bfcf-7bba9375aeef_303878438-848200746101303-3640340769231864217-n.jpeg?io=true&size=thumbnail-stack_v1_0" },
-    { id: "onlyfans",  label: "OnlyFans",                      url: "https://onlyfans.com/alyxyeen",    sensitive: true, hidden: true },
-    { id: "fansly",    label: "Fansly",                        url: "https://fansly.com/AlyxYeen",      sensitive: true, hidden: true },
   ],
 };
-/* ============================================================ */
 
 const ICONS = {
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
@@ -180,19 +195,18 @@ const ICONS = {
 // ---------- Tracking ----------
 const SESSION = Math.random().toString(36).slice(2, 10);
 const DEVICE = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "desktop";
+// Your own visits aren't counted while you're signed in.
+const signedIn = () => /(^|; )gate=[a-z0-9]/.test(document.cookie);
 function track(event, link) {
-  if (!CONFIG.trackingUrl || CONFIG.trackingUrl.startsWith("PASTE_")) return;
-  const payload = JSON.stringify({
-    event, id: link ? link.id : "", label: link ? link.label : "", url: link ? link.url : "",
-    device: DEVICE, ref: document.referrer || "direct", sid: SESSION,
-  });
+  if (signedIn()) return;
+  const payload = JSON.stringify({ event, id: link ? link.id : "", device: DEVICE, ref: document.referrer, sid: SESSION });
   try {
     const blob = new Blob([payload], { type: "text/plain;charset=UTF-8" });
-    if (navigator.sendBeacon && navigator.sendBeacon(CONFIG.trackingUrl, blob)) return;
+    if (navigator.sendBeacon && navigator.sendBeacon(SERVER + "/track", blob)) return;
   } catch (e) {}
   try {
-    fetch(CONFIG.trackingUrl, { method: "POST", mode: "no-cors", keepalive: true,
-      headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: payload });
+    fetch(SERVER + "/track", { method: "POST", mode: "no-cors", keepalive: true,
+      headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: payload }).catch(() => {});
   } catch (e) {}
 }
 
@@ -207,12 +221,8 @@ const isVerified = () => CONFIG.rememberDays > 0 && Number(store.get(VERIFIED_KE
 
 // ---------- Render ----------
 const $ = (id) => document.getElementById(id);
-document.title = CONFIG.name;
-$("name").textContent = CONFIG.name;
-$("bio").textContent = CONFIG.bio;
-$("footer").textContent = CONFIG.footer;
 $("gateBadge").textContent = CONFIG.minAge + "+";
-if (CONFIG.avatar) { $("avatar").src = CONFIG.avatar; $("avatar").alt = CONFIG.name; } else { $("avatar").remove(); }
+$("footer").textContent = CONFIG.footer;
 
 function wire(a, link) {
   a.href = link.url;
@@ -224,34 +234,59 @@ function wire(a, link) {
   });
 }
 
-CONFIG.socials.forEach((s) => {
-  const a = document.createElement("a");
-  a.setAttribute("aria-label", s.label);
-  a.innerHTML = ICONS[s.icon] || "";
-  wire(a, s);
-  $("socials").appendChild(a);
-});
+let drawn = "";
+function draw(page) {
+  const now = JSON.stringify(page);
+  if (now === drawn) return;
+  drawn = now;
+  document.title = $("name").textContent = page.name;
+  $("bio").textContent = page.bio;
+  $("avatar").hidden = !page.avatar;
+  if (page.avatar) $("avatar").src = page.avatar;
+  $("avatar").alt = page.name;
+  $("socials").replaceChildren();
+  $("links").replaceChildren();
 
-CONFIG.links.filter((l) => !l.hidden).forEach((link) => {
-  const li = document.createElement("li");
-  const a = document.createElement("a");
-  a.className = "link";
-  if (link.thumb) {
-    const img = document.createElement("img");
-    img.className = "thumb"; img.src = link.thumb; img.alt = ""; img.loading = "lazy";
-    a.appendChild(img);
-  }
-  const text = document.createElement("span");
-  text.className = "text";
-  const t = document.createElement("span");
-  t.className = "title"; t.textContent = link.label;
-  text.appendChild(t);
-  if (link.sub) { const s = document.createElement("span"); s.className = "sub"; s.textContent = link.sub; text.appendChild(s); }
-  a.appendChild(text);
-  if (link.sensitive) a.insertAdjacentHTML("beforeend", ICONS.lock);
-  wire(a, link);
-  li.appendChild(a);
-  $("links").appendChild(li);
+  page.socials.filter((l) => !l.hidden).forEach((s) => {
+    const a = document.createElement("a");
+    a.setAttribute("aria-label", s.label);
+    a.innerHTML = ICONS[s.icon] || "";
+    wire(a, s);
+    $("socials").appendChild(a);
+  });
+
+  page.links.filter((l) => !l.hidden).forEach((link) => {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.className = "link";
+    if (link.thumb) {
+      const img = document.createElement("img");
+      img.className = "thumb"; img.src = link.thumb; img.alt = ""; img.loading = "lazy";
+      a.appendChild(img);
+    }
+    const text = document.createElement("span");
+    text.className = "text";
+    const t = document.createElement("span");
+    t.className = "title"; t.textContent = link.label;
+    text.appendChild(t);
+    if (link.sub) { const s = document.createElement("span"); s.className = "sub"; s.textContent = link.sub; text.appendChild(s); }
+    a.appendChild(text);
+    if (link.sensitive) a.insertAdjacentHTML("beforeend", ICONS.lock);
+    wire(a, link);
+    li.appendChild(a);
+    $("links").appendChild(li);
+  });
+}
+
+// Shows the links this device saw last time at once, then the latest ones when they arrive.
+const SEEN = "links-page";
+let seen = null;
+try { seen = JSON.parse(store.get(SEEN)); } catch (e) {}
+if (seen && seen.links && seen.socials) draw(seen);
+else setTimeout(() => { if (!drawn) draw(CONFIG); }, 1500);
+LATEST.then((page) => {
+  if (page) store.set(SEEN, JSON.stringify(page));
+  if (page) draw(page); else if (!drawn) draw(CONFIG);
 });
 
 track("page_view");
@@ -317,6 +352,46 @@ $("gateConfirm").addEventListener("click", () => {
 $("gateCancel").addEventListener("click", () => { track("gate_cancelled", pendingLink); closeGate(); });
 $("gate").addEventListener("click", (e) => { if (e.target === $("gate")) closeGate(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("gate").classList.contains("open")) closeGate(); });
+
+// ---------- Editing ----------
+// The button shows once you've signed in on the dashboard. The server checks the sign-in again before it opens or saves anything.
+function editNote(text, link) {
+  $("editNote").textContent = text;
+  if (link) { const a = document.createElement("a"); a.href = "https://vibe.alyxyeen.com/"; a.textContent = link; $("editNote").append(" ", a); }
+  $("editNote").hidden = !text;
+}
+const need = (src, ready) => ready() ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error("load")); }; document.head.append(s);
+});
+async function startEdit() {
+  $("editOpen").disabled = true; $("editOpen").textContent = "Opening…"; editNote("");
+  try {
+    if (!location.hash) history.replaceState(null, "", "#edit");
+    await need("https://glowup.alyxyeen.com/gate.js?v=2", () => window.Gate);
+    const token = await Gate.token();
+    if (!token) { editNote("Sign in first, then come back and tap Edit.", "Open the dashboard"); return; }
+    await need("edit.js", () => window.LinksEditor);
+    await LinksEditor.open({ server: SERVER, main: $("page"), button: $("editOpen"), note: editNote, saved(page) {
+      const shown = (l) => !l.hidden;
+      const live = { ...page, socials: page.socials.filter(shown), links: page.links.filter(shown) };
+      store.set(SEEN, JSON.stringify(live)); draw(live);
+    } });
+  } catch (e) {
+    console.error(e);
+    if (e.message === "signed_out") editNote("Your sign-in ran out. Sign in again, then come back and tap Edit.", "Open the dashboard");
+    else editNote("The editor didn't open. Check your connection and try again.");
+  } finally {
+    if (location.hash === "#edit") history.replaceState(null, "", location.pathname + location.search);
+    $("editOpen").disabled = false; $("editOpen").textContent = "Edit";
+    $("editOpen").hidden = !signedIn() || (window.LinksEditor && LinksEditor.isOpen());
+  }
+}
+$("editOpen").onclick = startEdit;
+const showEdit = () => { if (!(window.LinksEditor && LinksEditor.isOpen())) $("editOpen").hidden = !signedIn(); };
+showEdit();
+addEventListener("pageshow", showEdit);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) showEdit(); });
+if (/^#(edit$|gate-answer=)/.test(location.hash)) startEdit();
 </script>
 </body>
 </html>
