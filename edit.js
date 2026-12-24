@@ -80,6 +80,16 @@ body:has(.ed-bar) .edit-note { bottom: calc(92px + env(safe-area-inset-bottom));
   const warn = (e) => { if (dirty) e.preventDefault(); };
   function changed() { dirty = true; keep({ page: P, v }); }
 
+  // "Check for updates" in the site menu calls this just before it reloads the page. The editor opens again
+  // afterwards with the changes still in it. The browser asks first if they can't all be brought back.
+  window.beforeUpdate = () => {
+    if (!isOpen) return;
+    history.replaceState(null, "", "#edit");
+    const draft = kept();
+    if (document.querySelector(".ed-form")) dirty = true;
+    else if (dirty && draft && JSON.stringify(draft) === JSON.stringify({ page: P, v })) dirty = false;
+  };
+
   async function open(o) {
     opts = o;
     const d = await call("/load"), draft = kept();
